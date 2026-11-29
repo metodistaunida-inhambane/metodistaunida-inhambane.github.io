@@ -151,3 +151,16 @@ body{padding-bottom:76px}
 .gal img,.gal video{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:6px;display:block;background:#000}
 #nfiles{font-size:.9rem;color:var(--ink);font-weight:600}
 @media(max-width:820px){.rl,.ng{grid-template-columns:1fr}}
+/* o atributo hidden deve vencer regras como label{display:grid} */
+[hidden]{display:none!important}
+/* avisos */
+.notices.solo{grid-template-columns:1fr}
+.feature p,.side p{white-space:pre-line}
+/* datas de lançamento e expiração nos editores */
+.quando{border:1.5px solid var(--line);border-radius:6px;padding:14px 16px 16px;display:grid;gap:12px;min-width:0}
+.quando legend{font-weight:600;font-size:.92rem;padding:0 6px}
+label small{font-weight:400;color:var(--mute)}
+.derr{color:#b00020;font-weight:600;font-size:.9rem}
+.derr:empty{display:none}
+.it small.st{font-weight:600}
+.st.noar{color:#14532d}.st.agendado{color:#92400e}.st.expirado{color:#7a1c14}
