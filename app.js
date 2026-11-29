@@ -82,14 +82,22 @@ $("lf").onsubmit = async e => {
     if (demo) token = "demo";
     else {
       const r = await fetch(SB + "/auth/v1/token?grant_type=password", {method:"POST", headers:{apikey:KEY, "Content-Type":"application/json"}, body:JSON.stringify({email:v.email, password:v.senha})});
-      if (!r.ok) throw 0;
+      if (!r.ok) {
+        const j = await r.json().catch(() => ({})), m = String(j.error_description || j.msg || j.message || "");
+        $("lerr").textContent = /invalid login/i.test(m) ? "E-mail ou senha incorretos."
+          : /not confirmed/i.test(m) ? "Esta conta ainda não foi confirmada no Supabase."
+          : /api key/i.test(m) ? "Chave do Supabase inválida: confira o config.js."
+          : /disabled/i.test(m) ? "O login por e-mail está desligado no Supabase."
+          : "Não foi possível entrar (" + (m || r.status) + ").";
+        return;
+      }
       token = (await r.json()).access_token;
       const ad = await fetch(SB + "/rest/v1/rpc/is_admin", {method:"POST", headers:H(), body:"{}"});
       if (!ad.ok || !(await ad.json())) { token = null; $("lerr").textContent = "Esta conta não é de administrador."; return; }
       try { sessionStorage.setItem("tk", token); } catch {}
     }
     $("dlgL").close(); e.target.reset(); entrou();
-  } catch { $("lerr").textContent = "E-mail ou senha incorretos."; }
+  } catch { $("lerr").textContent = "Sem ligação ao servidor. Verifique a internet e a URL no config.js."; }
 };
 async function entrou(quieto){
   admin = true; $("login").textContent = "Sair"; $("navPainel").hidden = false; $("painel").hidden = false;
