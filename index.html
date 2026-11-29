@@ -91,19 +91,10 @@
     </div>
   </section>
 
-  <section id="avisos" class="alt" data-only="geral">
+  <section id="avisos" class="alt" hidden>
     <div class="wrap">
       <h2>Avisos</h2>
-      <div class="notices">
-        <div class="feature">
-          <h3>Cantata de Natal</h3>
-          <p>Nosso coral prepara uma noite especial de músicas e leituras sobre o nascimento de Jesus. Convide amigos e vizinhos.</p>
-        </div>
-        <div class="side">
-          <div><h3>Campanha do agasalho</h3><p>Entregue roupas e cobertores na secretaria até o fim de dezembro.</p></div>
-          <div><h3>Atualização de cadastro</h3><p>Envie seus dados e documentos pelo formulário abaixo.</p></div>
-        </div>
-      </div>
+      <div class="notices" id="alist"></div>
     </div>
   </section>
 
@@ -170,6 +161,27 @@
   <p id="nst" role="status"></p>
   <div class="row"><button class="btn red" type="submit" id="nsave">Publicar</button><button class="btn ghost" type="button" data-fechar>Cancelar</button></div>
 </form></dialog>
+
+<dialog id="dlgAv"><form id="avf">
+  <h3 id="avT"></h3><input type="hidden" name="eid">
+  <label>Grupo<select name="grupo"></select></label>
+  <label>Título<input name="titulo" required placeholder="Ex.: Campanha do agasalho"></label>
+  <label>Aviso<textarea name="texto" rows="5" required></textarea></label>
+  <div class="row"><button class="btn red" type="submit">Salvar</button><button class="btn ghost" type="button" data-fechar>Cancelar</button></div>
+</form></dialog>
+
+<!-- Datas de lançamento e expiração: copiado para dentro dos editores de evento, reunião, notícia e aviso (veja iniciarDatas em app.js) -->
+<template id="tplDatas">
+  <fieldset class="quando">
+    <legend>Quando aparece no site</legend>
+    <label>Lançar
+      <select name="pub_modo"><option value="agora">Agora</option><option value="data">Escolher data e hora</option></select>
+    </label>
+    <label hidden>Data e hora de lançamento<input type="datetime-local" name="publicar_em"></label>
+    <label>Expira em <small>(deixe vazio para nunca expirar)</small><input type="datetime-local" name="expirar_em"></label>
+    <p class="derr" role="alert"></p>
+  </fieldset>
+</template>
 
 <dialog id="dlgN" class="nd"><button class="x" id="nx" aria-label="Fechar">×</button><div id="nBody"></div></dialog>
 

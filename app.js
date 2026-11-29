@@ -7,6 +7,18 @@ const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({"&":"&amp;
 const hoje = () => new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0,10);
 const t5 = v => v ? String(v).slice(0,5) : "";
 const mb = n => (n / 1048576).toFixed(1) + " MB";
+/* datas de lançamento/expiração: sem data = sempre visível (itens antigos continuam a aparecer) */
+const pad = n => String(n).padStart(2, "0");
+const dhBR = s => { const d = new Date(s); return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+const paraLocal = s => { const d = new Date(s); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+const maisUmDia = s => { const d = new Date(s); d.setDate(d.getDate() + 1); return d; };
+const noAr = x => { const t = Date.now(); return (!x.publicar_em || new Date(x.publicar_em) <= t) && (!x.expirar_em || new Date(x.expirar_em) > t); };
+function estado(x){
+  const t = Date.now();
+  if (x.publicar_em && new Date(x.publicar_em) > t) return ["agendado", "Agendado para " + dhBR(x.publicar_em)];
+  if (x.expirar_em && new Date(x.expirar_em) <= t) return ["expirado", "Expirou em " + dhBR(x.expirar_em)];
+  return ["noar", x.expirar_em ? "No ar até " + dhBR(x.expirar_em) : "No ar"];
+}
 let eventos = [], docs = [], extra = [], token = null, admin = false, grupo = "geral", pg = "geral", pronto = false;
 let dEv = [
   {id:"1",grupo:"geral",titulo:"Ceia do Senhor",data:"2026-12-06",inicio:"19:00",fim:"20:30",local:"Templo principal",descricao:""},
@@ -38,10 +50,11 @@ async function google(){
 }
 async function carregar(){
   try {
-    if (demo) { eventos = dEv; reunioes = dRe; noticias = dNo; }
+    if (demo) { eventos = dEv; reunioes = dRe; noticias = dNo; avisos = dAv; }
     else {
-      const [a, b, c] = await Promise.all([rest("eventos?select=*&order=data.asc"), rest("reunioes?select=*&order=data.asc"), rest("noticias?select=*&order=data.desc")]);
-      eventos = a.map(e => ({...e, inicio:t5(e.inicio), fim:t5(e.fim)})); reunioes = b.map(r => ({...r, hora:t5(r.hora)})); noticias = c;
+      // se a tabela "avisos" ainda não existir no Supabase, o resto do site continua a funcionar
+      const [a, b, c, d] = await Promise.all([rest("eventos?select=*&order=data.asc"), rest("reunioes?select=*&order=data.asc"), rest("noticias?select=*&order=data.desc"), rest("avisos?select=*&order=publicar_em.desc").catch(() => [])]);
+      eventos = a.map(e => ({...e, inicio:t5(e.inicio), fim:t5(e.fim)})); reunioes = b.map(r => ({...r, hora:t5(r.hora)})); noticias = c; avisos = d;
     }
   }
   catch { $("events").innerHTML = '<div class="ev"><div><h3>Não foi possível carregar a agenda</h3><p>Tente novamente em instantes.</p></div></div>'; return; }
@@ -50,7 +63,7 @@ async function carregar(){
 }
 function render(){ renderMais();
   if (!pronto) { $("events").innerHTML = '<div class="ev"><div><p>Carregando…</p></div></div>'; return; }
-  const l = [...eventos, ...extra].filter(e => e.grupo === grupo && e.data >= hoje()).sort((a,b) => (a.data + (a.inicio || "")).localeCompare(b.data + (b.inicio || "")));
+  const l = [...eventos, ...extra].filter(e => e.grupo === grupo && e.data >= hoje() && noAr(e)).sort((a,b) => (a.data + (a.inicio || "")).localeCompare(b.data + (b.inicio || "")));
   $("events").innerHTML = l.length ? l.map(e => { const [, m, d] = e.data.split("-");
     const info = [e.inicio && e.inicio + (e.fim ? "–" + e.fim : ""), esc(e.local)].filter(Boolean).join(" · ");
     return `<div class="ev"><time datetime="${e.data}">${d}<small>${meses[m-1]}</small></time><div><h3>${esc(e.titulo)}</h3><p>${info}</p>${e.descricao ? `<p>${esc(e.descricao)}</p>` : ""}</div></div>`;
@@ -109,7 +122,11 @@ function sair(){
 }
 $("sair").onclick = sair;
 const tipoDe = d => { const t = d.tipo || ""; return t.startsWith("video") ? "Vídeo" : t.startsWith("image") ? "Imagem" : t.startsWith("audio") ? "Áudio" : t.includes("pdf") ? "PDF" : d.arquivo ? "Arquivo" : "Mensagem"; };
-let reunioes = [], noticias = [], ps = "eventos", midiaAtual = [];
+let reunioes = [], noticias = [], avisos = [], ps = "eventos", midiaAtual = [];
+let dAv = [
+  {id:"a1",grupo:"geral",titulo:"Cantata de Natal",texto:"Nosso coral prepara uma noite especial de músicas e leituras sobre o nascimento de Jesus. Convide amigos e vizinhos.",publicar_em:"2026-11-28T08:00:00Z"},
+  {id:"a2",grupo:"geral",titulo:"Campanha do agasalho",texto:"Entregue roupas e cobertores na secretaria até o fim de dezembro.",publicar_em:"2026-11-27T08:00:00Z"},
+  {id:"a3",grupo:"geral",titulo:"Atualização de cadastro",texto:"Envie seus dados e documentos pelo formulário abaixo.",publicar_em:"2026-11-26T08:00:00Z"}];
 let dRe = [{id:"r1",grupo:"geral",titulo:"Reunião do conselho",data:"2026-12-02",hora:"18:00",local:"Sala do conselho",assuntos:["Abertura e oração","Balanço do ano","Preparação do Natal","Assuntos gerais"]}];
 let dNo = [{id:"n1",grupo:"geral",titulo:"Exemplo de notícia: culto de ação de graças",data:"2026-11-22",texto:"Este é um texto de exemplo. Aqui o responsável escreve a notícia completa e adiciona fotos e vídeos do acontecimento.\n\nUse uma linha em branco para separar os parágrafos.",midia:[]}];
 const dataBR = s => s.split("-").reverse().join("/");
@@ -119,11 +136,15 @@ const murl = m => m.u || `${SB}/storage/v1/object/public/noticias/${m.p}`;
 /* ---- parte pública: reuniões e notícias ---- */
 function renderMais(){
   if (!pronto) return;
-  const R = reunioes.filter(r => r.grupo === grupo && r.data >= hoje()).sort((a,b) => (a.data + (a.hora || "")).localeCompare(b.data + (b.hora || "")));
+  const R = reunioes.filter(r => r.grupo === grupo && r.data >= hoje() && noAr(r)).sort((a,b) => (a.data + (a.hora || "")).localeCompare(b.data + (b.hora || "")));
   $("reunioes").hidden = !R.length;
   $("rlist").innerHTML = R.map(r => { const [, m, d] = r.data.split("-"), as = r.assuntos || [];
     return `<article class="rc"><time>${d}<small>${meses[m-1]}</small></time><div><h3>${esc(r.titulo)}</h3><p class="meta">${[r.hora && "às " + r.hora, esc(r.local)].filter(Boolean).join(" · ")}</p>${as.length ? `<b class="at">Assuntos a tratar</b><ol>${as.map(a => `<li>${esc(a)}</li>`).join("")}</ol>` : ""}</div></article>`; }).join("");
-  const N = noticias.filter(n => n.grupo === grupo).sort((a,b) => b.data.localeCompare(a.data));
+  const A = avisos.filter(a => a.grupo === grupo && noAr(a)).sort((a,b) => (b.publicar_em || "").localeCompare(a.publicar_em || "")), [ft, ...resto] = A;
+  $("avisos").hidden = !A.length; $("alist").classList.toggle("solo", A.length < 2);
+  $("alist").innerHTML = A.length ? `<div class="feature"><h3>${esc(ft.titulo)}</h3><p>${esc(ft.texto)}</p></div>` +
+    (resto.length ? `<div class="side">${resto.map(a => `<div><h3>${esc(a.titulo)}</h3><p>${esc(a.texto)}</p></div>`).join("")}</div>` : "") : "";
+  const N = noticias.filter(n => n.grupo === grupo && noAr(n)).sort((a,b) => b.data.localeCompare(a.data));
   $("noticias").hidden = !N.length;
   $("nlist").innerHTML = N.map(n => { const c = (n.midia || []).find(m => m.t.startsWith("image")), tx = n.texto || "";
     return `<article class="nc" data-n="${esc(n.id)}" tabindex="0">${c ? `<img src="${esc(murl(c))}" alt="" loading="lazy">` : '<div class="nph"></div>'}<div class="nb"><small>${dataBR(n.data)}</small><h3>${esc(n.titulo)}</h3><p>${esc(tx.slice(0,110))}${tx.length > 110 ? "…" : ""}</p></div></article>`; }).join("");
@@ -144,19 +165,22 @@ document.querySelectorAll("[data-fechar]").forEach(b => b.onclick = () => b.clos
 async function painel(){
   try { docs = demo ? dDoc : await rest("documentos?select=*&order=criado_em.desc"); }
   catch (x) { if (x && x.status === 401) { alert("Sessão expirada. Entre novamente."); return sair(); } docs = []; }
-  const L = {eventos:eventos, reunioes:reunioes, noticias:noticias, docs:docs};
+  const L = {eventos:eventos, reunioes:reunioes, noticias:noticias, avisos:avisos, docs:docs};
   for (const k in L) L[k] = L[k].filter(x => x.grupo === pg);
   const act = id => `<div class="act"><button data-a="editar" data-id="${esc(id)}">Editar</button><button data-a="apagar" data-id="${esc(id)}">Apagar</button></div>`;
+  const tag = x => { const [c, t] = estado(x); return `<small class="st ${c}">${t}</small>`; };
   const R = {
-    eventos: e => `<div class="it"><b>${esc(e.titulo)}</b><small>${dataBR(e.data)}${e.inicio ? " · " + e.inicio + (e.fim ? "–" + e.fim : "") : ""}${e.local ? " · " + esc(e.local) : ""}</small>${act(e.id)}</div>`,
-    reunioes: r => `<div class="it"><b>${esc(r.titulo)}</b><small>${dataBR(r.data)}${r.hora ? " · " + r.hora : ""}${r.local ? " · " + esc(r.local) : ""} · ${(r.assuntos || []).length} assunto(s)</small>${act(r.id)}</div>`,
-    noticias: n => `<div class="it"><b>${esc(n.titulo)}</b><small>${dataBR(n.data)} · ${(n.midia || []).length} foto(s)/vídeo(s)</small>${act(n.id)}</div>`,
+    eventos: e => `<div class="it"><b>${esc(e.titulo)}</b><small>${dataBR(e.data)}${e.inicio ? " · " + e.inicio + (e.fim ? "–" + e.fim : "") : ""}${e.local ? " · " + esc(e.local) : ""}</small>${tag(e)}${act(e.id)}</div>`,
+    reunioes: r => `<div class="it"><b>${esc(r.titulo)}</b><small>${dataBR(r.data)}${r.hora ? " · " + r.hora : ""}${r.local ? " · " + esc(r.local) : ""} · ${(r.assuntos || []).length} assunto(s)</small>${tag(r)}${act(r.id)}</div>`,
+    noticias: n => `<div class="it"><b>${esc(n.titulo)}</b><small>${dataBR(n.data)} · ${(n.midia || []).length} foto(s)/vídeo(s)</small>${tag(n)}${act(n.id)}</div>`,
+    avisos: a => `<div class="it"><b>${esc(a.titulo)}</b><small>${esc((a.texto || "").slice(0, 90))}${(a.texto || "").length > 90 ? "…" : ""}</small>${tag(a)}${act(a.id)}</div>`,
     docs: d => `<div class="it"><b>${esc(d.arquivo_nome || d.assunto || "Mensagem")}</b><small>${tipoDe(d)}${d.tamanho ? " · " + mb(d.tamanho) : ""} · ${new Date(d.criado_em).toLocaleDateString("pt-PT")}</small><small>De: ${esc(d.nome)}${d.contato ? " (" + esc(d.contato) + ")" : ""} · ${esc(d.assunto)}</small>${d.mensagem ? `<p>${esc(d.mensagem)}</p>` : ""}<div class="act">${d.arquivo ? `<button data-a="baixar" data-id="${esc(d.id)}">Baixar</button>` : ""}<button data-a="apagar" data-id="${esc(d.id)}">Apagar</button></div></div>`};
   $("pchips").innerHTML = GRUPOS.map(g => `<button data-p="${g.id}" aria-pressed="${g.id === pg}">${esc(g.nome)}</button>`).join("");
-  $("ptabs").innerHTML = Object.entries({eventos:"Eventos", reunioes:"Reuniões", noticias:"Notícias", docs:"Documentos"}).map(([k, n]) => `<button data-s="${k}" aria-pressed="${k === ps}">${n}<i>${L[k].length}</i></button>`).join("");
-  $("pTit").textContent = {eventos:"Eventos", reunioes:"Reuniões", noticias:"Notícias", docs:"Documentos recebidos"}[ps] + " · " + nomeG(pg);
-  $("novo").hidden = ps === "docs"; $("novo").textContent = {eventos:"Novo evento", reunioes:"Nova reunião", noticias:"Nova notícia"}[ps] || "";
-  const lista = L[ps].slice().sort((a,b) => (b.data || "").localeCompare(a.data || ""));
+  $("ptabs").innerHTML = Object.entries({eventos:"Eventos", reunioes:"Reuniões", noticias:"Notícias", avisos:"Avisos", docs:"Documentos"}).map(([k, n]) => `<button data-s="${k}" aria-pressed="${k === ps}">${n}<i>${L[k].length}</i></button>`).join("");
+  $("pTit").textContent = {eventos:"Eventos", reunioes:"Reuniões", noticias:"Notícias", avisos:"Avisos", docs:"Documentos recebidos"}[ps] + " · " + nomeG(pg);
+  $("novo").hidden = ps === "docs"; $("novo").textContent = {eventos:"Novo evento", reunioes:"Nova reunião", noticias:"Nova notícia", avisos:"Novo aviso"}[ps] || "";
+  const chave = x => x.data || x.publicar_em || "";
+  const lista = L[ps].slice().sort((a,b) => chave(b).localeCompare(chave(a)));
   $("plist").innerHTML = lista.length ? lista.map(R[ps]).join("") : '<p class="lead">Nada por aqui ainda.</p>';
 }
 $("painel").onclick = e => {
@@ -167,14 +191,14 @@ $("painel").onclick = e => {
   else if (d.a === "apagar") apagarItem(ps, d.id);
   else if (d.a === "baixar") baixar(docs.find(x => x.id === d.id));
 };
-const abrirK = (k, id) => k === "eventos" ? abrir(eventos.find(x => x.id === id)) : k === "reunioes" ? abrirR(reunioes.find(x => x.id === id)) : abrirN(noticias.find(x => x.id === id));
+const abrirK = (k, id) => k === "eventos" ? abrir(eventos.find(x => x.id === id)) : k === "reunioes" ? abrirR(reunioes.find(x => x.id === id)) : k === "avisos" ? abrirA(avisos.find(x => x.id === id)) : abrirN(noticias.find(x => x.id === id));
 $("novo").onclick = () => abrirK(ps);
 async function apagarItem(k, id){
   if (k === "docs") return apagarDoc(docs.find(x => x.id === id));
   if (k === "eventos") return apagarEv(id);
   if (!confirm("Apagar este item?")) return;
   try {
-    if (demo) { if (k === "reunioes") dRe = dRe.filter(x => x.id !== id); else dNo = dNo.filter(x => x.id !== id); }
+    if (demo) { if (k === "reunioes") dRe = dRe.filter(x => x.id !== id); else if (k === "avisos") dAv = dAv.filter(x => x.id !== id); else dNo = dNo.filter(x => x.id !== id); }
     else {
       if (k === "noticias") for (const m of (noticias.find(x => x.id === id) || {}).midia || []) await fetch(`${SB}/storage/v1/object/noticias/${m.p}`, {method:"DELETE", headers:H()});
       await rest(k + "?id=eq." + id, "DELETE");
@@ -183,17 +207,50 @@ async function apagarItem(k, id){
   } catch (x) { erro(x, "apagar"); }
 }
 
+/* ---- datas de lançamento e expiração (comuns aos editores) ----
+   Lançar: "Agora" por predefinição, ou uma data e hora à escolha.
+   Expira em: por predefinição 1 dia depois do lançamento; vazio = nunca expira. */
+function iniciarDatas(form, antes){
+  form.insertBefore($("tplDatas").content.cloneNode(true), antes || form.lastElementChild);
+  const E = form.elements;
+  form.addEventListener("change", e => {
+    if (e.target === E.expirar_em) { form.dataset.expManual = "1"; return; }   // a pessoa escolheu: não mexer mais
+    if (e.target !== E.pub_modo && e.target !== E.publicar_em) return;
+    if (E.pub_modo.value === "data" && !E.publicar_em.value) E.publicar_em.value = paraLocal(new Date());
+    E.publicar_em.closest("label").hidden = E.pub_modo.value === "agora";
+    if (!form.dataset.expManual) { const ini = E.pub_modo.value === "agora" ? new Date() : new Date(E.publicar_em.value); E.expirar_em.value = paraLocal(maisUmDia(isNaN(ini) ? new Date() : ini)); }
+  });
+}
+function preencherDatas(form, it){
+  const E = form.elements, ed = it && it.id;
+  form.querySelector(".derr").textContent = "";
+  if (ed && it.publicar_em) { E.pub_modo.value = "data"; E.publicar_em.value = paraLocal(it.publicar_em); }
+  else { E.pub_modo.value = "agora"; E.publicar_em.value = ""; }
+  E.publicar_em.closest("label").hidden = E.pub_modo.value === "agora";
+  if (ed) { E.expirar_em.value = it.expirar_em ? paraLocal(it.expirar_em) : ""; form.dataset.expManual = "1"; }
+  else { delete form.dataset.expManual; E.expirar_em.value = paraLocal(maisUmDia(new Date())); }
+}
+function lerDatas(form, v){   // troca pub_modo/datas do formulário por publicar_em/expirar_em (ISO); false = inválido
+  const pub = v.pub_modo === "agora" ? new Date() : new Date(v.publicar_em), exp = v.expirar_em ? new Date(v.expirar_em) : null;
+  const msg = isNaN(pub) ? "Escolha a data e a hora de lançamento." : exp && isNaN(exp) ? "Data de expiração inválida." : exp && exp <= pub ? "A expiração deve ser depois do lançamento." : "";
+  form.querySelector(".derr").textContent = msg;
+  if (msg) return false;
+  delete v.pub_modo; v.publicar_em = pub.toISOString(); v.expirar_em = exp ? exp.toISOString() : null;
+  return true;
+}
+
 /* ---- reuniões ---- */
-const rf = $("rf"); rf.elements.grupo.innerHTML = $("fgrupo").innerHTML;
+const rf = $("rf"); rf.elements.grupo.innerHTML = $("fgrupo").innerHTML; iniciarDatas(rf);
 function abrirR(r){
   r = r || {id:"", grupo:pg, hora:"18:00", assuntos:[]};
   rf.elements.eid.value = r.id || "";
   for (const k of ["grupo","titulo","data","hora","local"]) rf.elements[k].value = r[k] || "";
-  rf.elements.assuntos.value = (r.assuntos || []).join("\n");
+  rf.elements.assuntos.value = (r.assuntos || []).join("\n"); preencherDatas(rf, r);
   $("rT").textContent = r.id ? "Editar reunião" : "Nova reunião"; $("dlgR").showModal();
 }
 rf.onsubmit = async e => {
   e.preventDefault(); const v = Object.fromEntries(new FormData(rf)), id = v.eid; delete v.eid;
+  if (!lerDatas(rf, v)) return;
   const r = {...v, assuntos:v.assuntos.split("\n").map(s => s.trim()).filter(Boolean)};
   try {
     if (demo) dRe = id ? dRe.map(x => x.id === id ? {...r, id} : x) : [...dRe, {...r, id:String(Date.now())}];
@@ -213,13 +270,13 @@ async function comprimir(file){
     return b && b.size < file.size ? new File([b], file.name.replace(/\.\w+$/, "") + ".jpg", {type:"image/jpeg"}) : file;
   } catch { return file; }
 }
-const nf = $("nf"); nf.elements.grupo.innerHTML = $("fgrupo").innerHTML;
+const nf = $("nf"); nf.elements.grupo.innerHTML = $("fgrupo").innerHTML; iniciarDatas(nf, $("nst"));
 const medChips = () => $("nmed").innerHTML = midiaAtual.map((m, i) => `<button type="button" data-i="${i}">× ${esc(m.n)}</button>`).join("");
 function abrirN(n){
   n = n || {id:"", grupo:pg, data:hoje(), midia:[]};
   nf.elements.eid.value = n.id || "";
   for (const k of ["grupo","titulo","data","texto"]) nf.elements[k].value = n[k] || "";
-  midiaAtual = [...(n.midia || [])]; $("nfile").value = ""; $("nfiles").textContent = ""; $("nst").textContent = "";
+  midiaAtual = [...(n.midia || [])]; $("nfile").value = ""; $("nfiles").textContent = ""; $("nst").textContent = ""; preencherDatas(nf, n);
   $("nT").textContent = n.id ? "Editar notícia" : "Nova notícia"; $("nsave").textContent = n.id ? "Salvar" : "Publicar";
   medChips(); $("dlgNw").showModal();
 }
@@ -227,7 +284,8 @@ $("nmed").onclick = e => { const b = e.target.closest("button"); if (b) { midiaA
 $("nfile").onchange = e => $("nfiles").textContent = [...e.target.files].map(x => x.name).join(", ");
 nf.onsubmit = async e => {
   e.preventDefault(); const v = Object.fromEntries(new FormData(nf)), id = v.eid; delete v.eid;
-  const fs = [...$("nfile").files], grande = fs.find(x => x.size > CONFIG.maxMB * 1048576);
+  if (!lerDatas(nf, v)) return;   // valida as datas antes de enviar fotos e vídeos
+  const fs =[...$("nfile").files], grande = fs.find(x => x.size > CONFIG.maxMB * 1048576);
   if (grande) { $("nst").textContent = `“${grande.name}” passa de ${CONFIG.maxMB} MB.`; return; }
   $("nsave").disabled = true;
   try {
@@ -256,16 +314,18 @@ nf.onsubmit = async e => {
 
 /* ---- eventos (criar, editar, apagar) ---- */
 const f = $("evf");
-f.elements.grupo.innerHTML = $("fgrupo").innerHTML;
+f.elements.grupo.innerHTML = $("fgrupo").innerHTML; iniciarDatas(f);
 function abrir(ev){
   ev = ev || {id:"", grupo:pg, inicio:"19:00", fim:"20:30"};
   f.elements.eid.value = ev.id || "";
   for (const k of ["grupo","titulo","data","inicio","fim","local","descricao"]) f.elements[k].value = ev[k] || "";
+  preencherDatas(f, ev);
   $("dlgT").textContent = ev.id ? "Editar evento" : "Novo evento"; $("dlg").showModal();
 }
 $("cancel").onclick = () => $("dlg").close();
 f.onsubmit = async e => {
   e.preventDefault(); const v = Object.fromEntries(new FormData(f)), id = v.eid; delete v.eid;
+  if (!lerDatas(f, v)) return;
   const ev = {...v, inicio:v.inicio || null, fim:v.fim || null};
   try {
     if (demo) { dEv = id ? dEv.map(x => x.id === id ? {...ev, id} : x) : [...dEv, {...ev, id:String(Date.now())}]; }
@@ -278,6 +338,25 @@ async function apagarEv(id){
   try { if (demo) dEv = dEv.filter(x => x.id !== id); else await rest("eventos?id=eq." + id, "DELETE"); await carregar(); }
   catch (x) { erro(x, "apagar o evento"); }
 }
+
+/* ---- avisos (criar, editar, apagar) ---- */
+const avf = $("avf"); avf.elements.grupo.innerHTML = $("fgrupo").innerHTML; iniciarDatas(avf);
+function abrirA(a){
+  a = a || {id:"", grupo:pg};
+  avf.elements.eid.value = a.id || "";
+  for (const k of ["grupo","titulo","texto"]) avf.elements[k].value = a[k] || "";
+  preencherDatas(avf, a);
+  $("avT").textContent = a.id ? "Editar aviso" : "Novo aviso"; $("dlgAv").showModal();
+}
+avf.onsubmit = async e => {
+  e.preventDefault(); const v = Object.fromEntries(new FormData(avf)), id = v.eid; delete v.eid;
+  if (!lerDatas(avf, v)) return;
+  try {
+    if (demo) dAv = id ? dAv.map(x => x.id === id ? {...v, id} : x) : [{...v, id:String(Date.now())}, ...dAv];
+    else await rest(id ? "avisos?id=eq." + id : "avisos", id ? "PATCH" : "POST", v, {Prefer:"return=minimal"});
+    $("dlgAv").close(); await carregar();
+  } catch (x) { erro(x, "salvar o aviso"); }
+};
 
 /* ---- documentos recebidos ---- */
 async function baixar(d){
@@ -341,4 +420,5 @@ $("nav").onclick = e => {
 };
 $("ano").textContent = new Date().getFullYear();
 irGrupo("geral"); carregar();
+setInterval(() => { if (pronto) render(); }, 6e4);   // o que agendou ou expirou entra/sai sem recarregar a página
 if (!demo) { try { token = sessionStorage.getItem("tk"); } catch {} if (token) entrou(true); }
