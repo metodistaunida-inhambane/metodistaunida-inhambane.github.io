@@ -2,7 +2,7 @@
    Os ADMINISTRADORES não ficam aqui: ficam no Supabase (veja setup.sql), porque só lá a regra é realmente segura. */
 const CONFIG = {
   supabaseUrl:"https://byfkngtfrcemqmrcagai.supabase.co/rest/v1/",   // cole a "Project URL" do Supabase (vazio = modo demonstração)
-  supabaseKey:"",   // cole a chave "anon" / "publishable" (nunca a "service_role" / "secret")
+  supabaseKey:"sb_publishable_ddbz5t5_U18LRRl9wKxvbQ_w7ypUXqn",   // cole a chave "anon" / "publishable" (nunca a "service_role" / "secret")
   maxMB:50,         // plano grátis do Supabase: no máximo 50 MB por arquivo
   googleCalendarId:"", googleApiKey:""   // opcional: mostra também a agenda do Google (só leitura)
 };
