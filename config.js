@@ -9,10 +9,11 @@ const CONFIG = {
 
 // Grupos da igreja (viram as abas). Para acrescentar um grupo, copie uma linha.
 // Para um texto próprio no topo da aba, acrescente desc:"..." ao grupo.
+// "completo" é o nome por extenso: aparece no topo da aba quando se entra no grupo.
 const GRUPOS = [
   {id:"geral", nome:"Geral", desc:"Informações gerais da igreja."},
-  {id:"jmu",   nome:"JMU"},
-  {id:"jamu",  nome:"JAMU"},
-  {id:"hmu",   nome:"HMU"},
-  {id:"mmu",   nome:"MMU"}
+  {id:"jmu",   nome:"JMU",  completo:"Jovens Metodistas Unidos"},
+  {id:"jamu",  nome:"JAMU", completo:"Jovens Adultos Metodistas Unidos"},
+  {id:"hmu",   nome:"HMU",  completo:"Homens Metodistas Unidos"},
+  {id:"mmu",   nome:"MMU",  completo:"Mulheres Metodistas Unidas"}
 ];
