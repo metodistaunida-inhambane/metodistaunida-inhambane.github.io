@@ -66,11 +66,17 @@ function irGrupo(id){
   document.querySelectorAll("[data-only=geral]").forEach(el => el.hidden = id !== "geral");
   $("grupoHead").hidden = id === "geral";
   $("gNome").textContent = g.nome;
-  $("gDesc").textContent = g.desc || `Agenda, avisos e atividades do grupo ${g.nome}.`;
+  $("gDesc").textContent = g.desc || `Agenda, avisos e atividades do grupo ${g.nome}${g.completo ? " (" + g.completo + ")" : ""}.`;
   $("agTitulo").textContent = id === "geral" ? "Agenda da igreja" : "Agenda " + g.nome;
   $("fgrupo").value = id; render(); scrollTo({top:0});
 }
 $("tabs").onclick = e => { const b = e.target.closest("button"); if (b) irGrupo(b.dataset.g); };
+
+/* ---- nota de boas-vindas: só na primeira visita (o navegador guarda que já foi vista).
+   Para mostrá-la de novo a todos depois de mudar o texto, troque "bv1" por "bv2". ---- */
+let bvVisto = false; try { bvVisto = !!localStorage.getItem("bv1"); } catch {}
+$("dlgBV").addEventListener("close", () => { try { localStorage.setItem("bv1", "1"); } catch {} });
+if (!bvVisto) $("dlgBV").showModal();
 
 /* ---- login e painel ---- */
 $("lnote").textContent = demo ? "Modo demonstração: qualquer e-mail e senha funcionam." : "";
