@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://NOME-DO-SITE.github.io/sitemap.xml

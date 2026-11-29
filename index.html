@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Igreja Metodista Unida – Inhambane, Moçambique</title>
+<meta name="description" content="Igreja Metodista Unida em Inhambane, Moçambique: agenda, reuniões, notícias e grupos JMU, JAMU, HMU e MMU.">
+<link rel="canonical" href="https://NOME-DO-SITE.github.io/">
+<meta name="theme-color" content="#d9141b">
+<link rel="icon" href="logo.jpg">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="pt_PT">
+<meta property="og:title" content="Igreja Metodista Unida – Inhambane">
+<meta property="og:description" content="Igreja Metodista Unida em Inhambane, Moçambique: agenda, reuniões, notícias e grupos JMU, JAMU, HMU e MMU.">
+<meta property="og:url" content="https://NOME-DO-SITE.github.io/">
+<meta property="og:image" content="https://NOME-DO-SITE.github.io/logo.jpg">
+<!-- Google Search Console: cole aqui a tag de verificação e tire os sinais de comentário
+<meta name="google-site-verification" content="COLE-AQUI-O-CODIGO"> -->
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Church","name":"Igreja Metodista Unida","url":"https://NOME-DO-SITE.github.io/","image":"https://NOME-DO-SITE.github.io/logo.jpg","telephone":"+258842809240","description":"Igreja Metodista Unida em Inhambane, Moçambique: agenda, reuniões, notícias e grupos JMU, JAMU, HMU e MMU.","address":{"@type":"PostalAddress","streetAddress":"Bairro Malenbuane-DIC","addressLocality":"Inhambane","addressCountry":"MZ"}}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&family=Young+Serif&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <a class="brand" href="#inicio"><img src="logo.jpg" alt="Cruz e chama da Igreja Metodista Unida"><span>Igreja<br>Metodista Unida</span></a>
+    <nav id="nav">
+      <a href="#agenda">Agenda</a>
+      <a href="#noticias">Notícias</a>
+      <a href="#cultos">Cultos</a>
+      <a href="#avisos">Avisos</a>
+      <a href="#membros">Documentos</a>
+      <a href="#painel" id="navPainel" hidden>Painel</a>
+      <button class="btn" id="login" type="button">Entrar</button>
+    </nav>
+    <button class="burger" id="burger" aria-label="Abrir menu" aria-expanded="false"><span></span><span></span><span></span></button>
+  </div>
+</header>
+
+<main id="inicio">
+  <section id="painel" class="alt" hidden>
+    <div class="wrap">
+      <div class="phead"><h2>Painel do responsável</h2><button class="btn ghost sm" id="sair" type="button">Sair</button></div>
+      <div class="chips" id="pchips"></div>
+      <div class="chips" id="ptabs"></div>
+      <div class="phead"><h3 id="pTit"></h3><button class="btn red sm" id="novo" type="button"></button></div>
+      <div id="plist"></div>
+    </div>
+  </section>
+  <section id="grupoHead" class="ghead" hidden><div class="wrap"><h1 id="gNome"></h1><p class="lead" id="gDesc"></p></div></section>
+  <div class="hero" data-only="geral">
+    <div class="wrap">
+      <div>
+        <h1><span>Corações abertos.</span><span>Mentes abertas.</span><span>Portas abertas.</span></h1>
+        <p>Seja bem-vindo à nossa comunidade. Aqui você acompanha a agenda da igreja, os avisos da semana e envia seus documentos de forma simples.</p>
+        <div class="cta">
+          <a class="btn red" href="#agenda">Ver agenda</a>
+          <a class="btn ghost" href="#membros">Enviar documento</a>
+        </div>
+      </div>
+      <img src="logo.jpg" alt="Logo da Igreja Metodista Unida: chama vermelha e cruz preta">
+    </div>
+  </div>
+
+  <section id="agenda" class="alt">
+    <div class="wrap agenda">
+      <div>
+        <h2 id="agTitulo">Agenda da igreja</h2>
+        <p class="lead">Os próximos encontros, celebrações e reuniões. Venha participar e traga sua família.</p>
+      </div>
+      <div id="events"></div>
+    </div>
+  </section>
+
+  <section id="reunioes" hidden><div class="wrap"><h2>Reuniões e conferências</h2><p class="lead">O dia, a hora e os assuntos que serão tratados.</p><div class="rl" id="rlist"></div></div></section>
+
+  <section id="noticias" class="alt" hidden><div class="wrap"><h2>Notícias</h2><p class="lead">O que aconteceu na nossa comunidade, com fotos e vídeos.</p><div class="ng" id="nlist"></div></div></section>
+
+  <section id="cultos" data-only="geral">
+    <div class="wrap">
+      <h2>Horários de culto e estudo</h2>
+      <p class="lead">Todos são bem-vindos, sejam membros ou visitantes.</p>
+      <div class="times">
+        <div><b>Domingo, 9h</b><span>Escola Bíblica Dominical</span></div>
+        <div><b>Domingo, 19h</b><span>Culto de celebração</span></div>
+        <div><b>Quarta, 19h30</b><span>Estudo bíblico e oração</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="avisos" class="alt" data-only="geral">
+    <div class="wrap">
+      <h2>Avisos</h2>
+      <div class="notices">
+        <div class="feature">
+          <h3>Cantata de Natal</h3>
+          <p>Nosso coral prepara uma noite especial de músicas e leituras sobre o nascimento de Jesus. Convide amigos e vizinhos.</p>
+        </div>
+        <div class="side">
+          <div><h3>Campanha do agasalho</h3><p>Entregue roupas e cobertores na secretaria até o fim de dezembro.</p></div>
+          <div><h3>Atualização de cadastro</h3><p>Envie seus dados e documentos pelo formulário abaixo.</p></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="membros" class="member">
+    <div class="wrap">
+      <div>
+        <h2>Envie documentos, fotos e vídeos</h2>
+        <p class="lead">Use o formulário para enviar o que a igreja precisa receber. Só os responsáveis têm acesso ao que você envia.</p>
+        <ul><li>Documentos, certidões e cartas de transferência</li><li>Fotos e vídeos de atividades</li><li>Inscrições e atualização de cadastro</li></ul>
+        <p class="lead" style="margin-top:18px">Tamanho máximo por arquivo: <span id="maxmb"></span> MB.</p>
+      </div>
+      <form id="envio">
+        <div class="row"><label>Nome completo<input name="nome" required autocomplete="name"></label><label>Telefone ou e-mail<input name="contato" autocomplete="tel"></label></div>
+        <div class="row"><label>Grupo<select name="grupo" id="fgrupo"></select></label>
+          <label>Assunto<select name="assunto"><option>Documento</option><option>Foto ou vídeo</option><option>Inscrição em evento</option><option>Atualização de cadastro</option><option>Outro</option></select></label></div>
+        <label>Mensagem<textarea name="msg" rows="3"></textarea></label>
+        <label class="drop">Escolher arquivos (qualquer tipo, inclusive vídeo)<input id="file" type="file" multiple><span id="files"></span></label>
+        <button class="btn red" type="submit" id="enviar">Enviar</button>
+        <p id="ok" role="status"></p>
+      </form>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div><div class="logo"><img src="logo.jpg" alt=""></div><h3>Igreja Metodista Unida</h3><p>Cidade de Inhambane<br>Bairro Malenbuane-DIC</p></div>
+    <div><h3>Contacto</h3><p><a href="tel:+258842809240">+258 842809240</a><br><a href="https://wa.me/258842809240" target="_blank" rel="noopener">Falar no WhatsApp</a></p></div>
+  </div>
+  <div class="wrap"><p class="copy">© <span id="ano"></span> Igreja Metodista Unida · Desenvolvido por <b>Olden Leicy</b></p></div>
+</footer>
+
+<div class="tabs" id="tabs" role="tablist" aria-label="Grupos da igreja"></div>
+
+<dialog id="dlg"><form id="evf">
+  <h3 id="dlgT"></h3>
+  <input type="hidden" name="eid">
+  <label>Grupo<select name="grupo"></select></label>
+  <label>Título<input name="titulo" required></label>
+  <div class="row"><label>Data<input type="date" name="data" required></label><label>Local<input name="local"></label></div>
+  <div class="row"><label>Início<input type="time" name="inicio"></label><label>Término<input type="time" name="fim"></label></div>
+  <label>Descrição<textarea name="descricao" rows="3"></textarea></label>
+  <div class="row"><button class="btn red" type="submit">Salvar</button><button class="btn ghost" type="button" id="cancel">Cancelar</button></div>
+</form></dialog>
+
+<dialog id="dlgR"><form id="rf">
+  <h3 id="rT"></h3><input type="hidden" name="eid">
+  <label>Grupo<select name="grupo"></select></label>
+  <label>Título<input name="titulo" required placeholder="Ex.: Reunião do conselho"></label>
+  <div class="row"><label>Data<input type="date" name="data" required></label><label>Hora<input type="time" name="hora" required></label></div>
+  <label>Local<input name="local"></label>
+  <label>Assuntos a tratar (um por linha)<textarea name="assuntos" rows="5"></textarea></label>
+  <div class="row"><button class="btn red" type="submit">Salvar</button><button class="btn ghost" type="button" data-fechar>Cancelar</button></div>
+</form></dialog>
+
+<dialog id="dlgNw"><form id="nf">
+  <h3 id="nT"></h3><input type="hidden" name="eid">
+  <label>Grupo<select name="grupo"></select></label>
+  <label>Título<input name="titulo" required></label>
+  <label>Data do acontecimento<input type="date" name="data" required></label>
+  <label>Notícia completa<textarea name="texto" rows="7" required></textarea></label>
+  <div id="nmed" class="chips"></div>
+  <label class="drop">Adicionar fotos e vídeos<input id="nfile" type="file" multiple accept="image/*,video/*"><span id="nfiles"></span></label>
+  <p id="nst" role="status"></p>
+  <div class="row"><button class="btn red" type="submit" id="nsave">Publicar</button><button class="btn ghost" type="button" data-fechar>Cancelar</button></div>
+</form></dialog>
+
+<dialog id="dlgN" class="nd"><button class="x" id="nx" aria-label="Fechar">×</button><div id="nBody"></div></dialog>
+
+<dialog id="dlgL"><form id="lf">
+  <h3>Entrar como responsável</h3>
+  <p class="lead" id="lnote"></p>
+  <label>E-mail<input name="email" type="email" required autocomplete="username"></label>
+  <label>Senha<input name="senha" type="password" required autocomplete="current-password"></label>
+  <p id="lerr" role="alert" style="color:#b00020;font-weight:600"></p>
+  <div class="row"><button class="btn red" type="submit">Entrar</button><button class="btn ghost" type="button" id="lcancel">Cancelar</button></div>
+</form></dialog>
+
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
