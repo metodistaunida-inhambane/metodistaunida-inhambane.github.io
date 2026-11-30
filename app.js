@@ -30,12 +30,20 @@ let dDoc = [];
 const H = () => ({apikey:KEY, Authorization:"Bearer " + (token || KEY), "Content-Type":"application/json"});
 async function rest(p, m = "GET", b, x = {}){
   const r = await fetch(SB + "/rest/v1/" + p, {method:m, headers:{...H(), ...x}, body:b ? JSON.stringify(b) : undefined});
-  if (!r.ok) throw r;
+  if (!r.ok) {   // guarda o motivo que o Supabase devolveu, para erro() o poder mostrar
+    const j = await r.json().catch(() => ({}));
+    throw Object.assign(new Error(String(j.message || j.msg || j.error_description || "")), {status:r.status, code:j.code || "", detalhe:j.details || j.hint || ""});
+  }
   return m === "GET" ? r.json() : null;
 }
 const erro = (x, acao) => {
-  if (x && x.status === 401) { alert("Sessão expirada. Entre novamente."); sair(); }
-  else alert("Não foi possível " + acao + ".");
+  if (x && x.status === 401) { alert("Sessão expirada. Entre novamente."); sair(); return; }
+  const m = String((x && x.message) || ""), c = (x && x.code) || "";
+  const dica = /column|schema cache/i.test(m) || c === "PGRST204" || c === "42703" ? "Falta atualizar a base de dados: rode o SQL da migração no Supabase (projeto certo) e tente de novo."
+    : /relation .* does not exist|could not find the table/i.test(m) || c === "42P01" || c === "PGRST205" ? "Falta criar uma tabela no Supabase: rode o SQL da migração."
+    : c === "42501" || (x && x.status === 403) ? "Sem permissão: confirme que a conta é de administrador."
+    : "";
+  alert("Não foi possível " + acao + "." + (dica ? "\n\n" + dica : "") + (x && (x.status || m) ? "\n\nDetalhe técnico: " + (x.status ? x.status + " " : "") + (c ? c + " " : "") + m + (x.detalhe ? " (" + x.detalhe + ")" : "") : ""));
 };
 
 async function google(){
