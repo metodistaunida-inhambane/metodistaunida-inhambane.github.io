@@ -39,9 +39,10 @@ async function rest(p, m = "GET", b, x = {}){
 const erro = (x, acao) => {
   if (x && x.status === 401) { alert("Sessão expirada. Entre novamente."); sair(); return; }
   const m = String((x && x.message) || ""), c = (x && x.code) || "";
-  const dica = /column|schema cache/i.test(m) || c === "PGRST204" || c === "42703" ? "Falta atualizar a base de dados: rode o SQL da migração no Supabase (projeto certo) e tente de novo."
+  const dica = /permission denied for/i.test(m) ? "A conta está certa, mas falta dar permissão à tabela no Supabase: rode o SQL de permissões (permissoes-supabase.sql) e tente de novo."
+    : /column|schema cache/i.test(m) || c === "PGRST204" || c === "42703" ? "Falta atualizar a base de dados: rode o SQL da migração no Supabase (projeto certo) e tente de novo."
     : /relation .* does not exist|could not find the table/i.test(m) || c === "42P01" || c === "PGRST205" ? "Falta criar uma tabela no Supabase: rode o SQL da migração."
-    : c === "42501" || (x && x.status === 403) ? "Sem permissão: confirme que a conta é de administrador."
+    : c === "42501" || (x && x.status === 403) ? "A regra de segurança recusou: confirme que a conta é de administrador."
     : "";
   alert("Não foi possível " + acao + "." + (dica ? "\n\n" + dica : "") + (x && (x.status || m) ? "\n\nDetalhe técnico: " + (x.status ? x.status + " " : "") + (c ? c + " " : "") + m + (x.detalhe ? " (" + x.detalhe + ")" : "") : ""));
 };
