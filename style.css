@@ -152,6 +152,18 @@ body{padding-bottom:76px}
 #nBody small{color:var(--flame);font-weight:600}
 .tx{white-space:pre-line;font-size:1.05rem;color:#2a2c30}
 .x{position:absolute;top:10px;right:12px;width:38px;height:38px;border-radius:50%;border:0;background:var(--ink);color:#fff;font-size:1.4rem;line-height:1;cursor:pointer}
+/* botão de expandir / tela cheia */
+.dexp{position:absolute;top:10px;right:12px;z-index:3;width:38px;height:38px;border-radius:50%;border:0;background:var(--ink);color:#fff;cursor:pointer;display:grid;place-items:center;padding:0}
+.dexp:hover,.x:hover{background:var(--flame)}
+.nd .dexp{right:58px}
+dialog.cheio{width:100vw;max-width:none;height:100vh;height:100dvh;max-height:none;margin:0;border-radius:0;box-sizing:border-box;overflow:auto}
+dialog.cheio .dexp,dialog.cheio .x{position:fixed;top:10px;right:12px}
+dialog.cheio.nd .dexp{right:58px}
+dialog.cheio form{max-width:760px;margin:0 auto}
+.nd.cheio #nBody{max-width:1100px;margin:0 auto;padding:56px 28px 40px}
+.nd.cheio .gal{grid-template-columns:repeat(auto-fill,minmax(min(100%,460px),1fr))}
+.nd.cheio .gal img{aspect-ratio:auto;height:auto;max-height:85vh;object-fit:contain;background:#111}
+.nd.cheio .gal video{aspect-ratio:16/9;object-fit:contain}
 .gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;margin-top:22px}
 .gal img,.gal video{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:6px;display:block;background:#000}
 #nfiles{font-size:.9rem;color:var(--ink);font-weight:600}

@@ -173,8 +173,29 @@ function lerNoticia(id){
 $("nlist").onclick = e => { const a = e.target.closest("[data-n]"); if (a) lerNoticia(a.dataset.n); };
 $("nlist").onkeydown = e => { if (e.key === "Enter") { const a = e.target.closest("[data-n]"); if (a) lerNoticia(a.dataset.n); } };
 $("nx").onclick = () => $("dlgN").close();
-$("dlgN").onclick = e => { if (e.target === $("dlgN")) $("dlgN").close(); };
+$("dlgN").onclick = e => { if (e.target === $("dlgN") && !$("dlgN").classList.contains("cheio")) $("dlgN").close(); };   // em tela cheia não há "fora" para clicar
 document.querySelectorAll("[data-fechar]").forEach(b => b.onclick = () => b.closest("dialog").close());
+
+/* ---- botão de expandir / tela cheia nas janelas (leitor de notícias e editores) ----
+   Expande a janela para ocupar o ecrã todo (e, onde o navegador deixa, esconde também as barras dele). */
+const ICO_EXP = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>';
+const ICO_RED = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/><line x1="14" y1="10" x2="21" y2="3"/><line x1="3" y1="21" x2="10" y2="14"/></svg>';
+function expandir(d, ligar){
+  d.classList.toggle("cheio", ligar);
+  const b = d.querySelector(".dexp"), t = ligar ? "Reduzir janela" : "Expandir janela";
+  b.innerHTML = ligar ? ICO_RED : ICO_EXP; b.title = t; b.setAttribute("aria-label", t);
+  try {
+    if (ligar && d.requestFullscreen && !document.fullscreenElement) d.requestFullscreen().catch(() => {});
+    else if (!ligar && document.fullscreenElement === d) document.exitFullscreen().catch(() => {});
+  } catch {}
+}
+["dlgN", "dlg", "dlgR", "dlgNw", "dlgAv"].forEach(id => {
+  const d = $(id), b = document.createElement("button");
+  b.type = "button"; b.className = "dexp"; d.prepend(b); expandir(d, false);
+  b.onclick = () => expandir(d, !d.classList.contains("cheio"));
+  d.addEventListener("close", () => expandir(d, false));   // abre sempre no tamanho normal
+});
+document.addEventListener("fullscreenchange", () => { if (!document.fullscreenElement) document.querySelectorAll("dialog.cheio").forEach(d => expandir(d, false)); });   // Esc / gesto de voltar
 
 /* ---- painel do responsável ---- */
 async function painel(){
