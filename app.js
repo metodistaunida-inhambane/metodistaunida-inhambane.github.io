@@ -36,13 +36,26 @@ async function rest(p, m = "GET", b, x = {}){
   }
   return m === "GET" ? r.json() : null;
 }
+/* ---- armazenamento de ficheiros (Storage): lê o motivo real e apaga com o pedido que o supabase-js usa ---- */
+async function erroArmaz(r){
+  const j = await r.json().catch(() => ({}));
+  return Object.assign(new Error(String(j.message || j.error || "")), {status:r.status, code:j.message && j.error ? String(j.error) : "", armaz:true});
+}
+async function apagarFicheiros(bucket, caminhos){
+  if (!caminhos.length) return;
+  const r = await fetch(`${SB}/storage/v1/object/${bucket}`, {method:"DELETE", headers:H(), body:JSON.stringify({prefixes:caminhos})});
+  if (!r.ok) throw await erroArmaz(r);
+  const feitos = await r.json().catch(() => caminhos);   // o Supabase devolve a lista do que apagou; vazia = não apagou nada
+  if (Array.isArray(feitos) && feitos.length < caminhos.length) throw Object.assign(new Error("o armazenamento não apagou o arquivo (ele não existe ou falta permissão)"), {armaz:true});
+}
 const erro = (x, acao) => {
   if (x && x.status === 401) { alert("Sessão expirada. Entre novamente."); sair(); return; }
   const m = String((x && x.message) || ""), c = (x && x.code) || "";
   const dica = /permission denied for/i.test(m) ? "A conta está certa, mas falta dar permissão à tabela no Supabase: rode o SQL de permissões (permissoes-supabase.sql) e tente de novo."
     : /column|schema cache/i.test(m) || c === "PGRST204" || c === "42703" ? "Falta atualizar a base de dados: rode o SQL da migração no Supabase (projeto certo) e tente de novo."
     : /relation .* does not exist|could not find the table/i.test(m) || c === "42P01" || c === "PGRST205" ? "Falta criar uma tabela no Supabase: rode o SQL da migração."
-    : c === "42501" || (x && x.status === 403) ? "A regra de segurança recusou: confirme que a conta é de administrador."
+    : x && x.armaz && !(x.status >= 500) ? "Pode faltar permissão no armazenamento de arquivos do Supabase: rode o SQL permissoes-armazenamento.sql e tente de novo."
+    : c === "42501" || (x && x.status === 403) ?"A regra de segurança recusou: confirme que a conta é de administrador."
     : "";
   alert("Não foi possível " + acao + "." + (dica ? "\n\n" + dica : "") + (x && (x.status || m) ? "\n\nDetalhe técnico: " + (x.status ? x.status + " " : "") + (c ? c + " " : "") + m + (x.detalhe ? " (" + x.detalhe + ")" : "") : ""));
 };
@@ -236,7 +249,7 @@ async function apagarItem(k, id){
   try {
     if (demo) { if (k === "reunioes") dRe = dRe.filter(x => x.id !== id); else if (k === "avisos") dAv = dAv.filter(x => x.id !== id); else dNo = dNo.filter(x => x.id !== id); }
     else {
-      if (k === "noticias") for (const m of (noticias.find(x => x.id === id) || {}).midia || []) await fetch(`${SB}/storage/v1/object/noticias/${m.p}`, {method:"DELETE", headers:H()});
+      if (k === "noticias") await apagarFicheiros("noticias", ((noticias.find(x => x.id === id) || {}).midia || []).filter(m => m.p).map(m => m.p)).catch(() => {});
       await rest(k + "?id=eq." + id, "DELETE");
     }
     await carregar();
@@ -333,7 +346,7 @@ nf.onsubmit = async e => {
       else {
         const p = `${v.grupo}/${Date.now()}-${i}-${a.name.normalize("NFD").replace(/[^\w.\-]+/g, "_")}`;
         const r = await fetch(`${SB}/storage/v1/object/noticias/${p}`, {method:"POST", headers:{apikey:KEY, Authorization:"Bearer " + token, "Content-Type":t}, body:a});
-        if (!r.ok) throw r; novos.push({p, t, n:a.name});
+        if (!r.ok) throw await erroArmaz(r); novos.push({p, t, n:a.name});
       }
     }
     const n = {...v, midia:[...midiaAtual, ...novos]};
@@ -341,7 +354,7 @@ nf.onsubmit = async e => {
     else {
       await rest(id ? "noticias?id=eq." + id : "noticias", id ? "PATCH" : "POST", n, {Prefer:"return=minimal"});
       const antes = (noticias.find(x => x.id === id) || {}).midia || [];
-      for (const m of antes.filter(a => !midiaAtual.some(k => k.p === a.p))) fetch(`${SB}/storage/v1/object/noticias/${m.p}`, {method:"DELETE", headers:H()});
+      apagarFicheiros("noticias", antes.filter(a => a.p && !midiaAtual.some(k => k.p === a.p)).map(a => a.p)).catch(() => {});
     }
     $("dlgNw").close(); await carregar();
   } catch (x) { erro(x, "publicar a notícia"); }
@@ -401,8 +414,8 @@ async function baixar(d){
     if (demo) { a.href = URL.createObjectURL(d._f); a.download = d.arquivo_nome; }
     else {
       const r = await fetch(`${SB}/storage/v1/object/sign/documentos/${d.arquivo}`, {method:"POST", headers:H(), body:JSON.stringify({expiresIn:300})});
-      if (!r.ok) throw r;
-      a.href = `${SB}/storage/v1${(await r.json()).signedURL}&download=${encodeURIComponent(d.arquivo_nome)}`;
+      if (!r.ok) throw await erroArmaz(r);
+      a.href =`${SB}/storage/v1${(await r.json()).signedURL}&download=${encodeURIComponent(d.arquivo_nome)}`;
     }
     a.click();
   } catch (x) { erro(x, "baixar o arquivo"); }
@@ -412,7 +425,7 @@ async function apagarDoc(d){
   try {
     if (demo) dDoc = dDoc.filter(x => x.id !== d.id);
     else {
-      if (d.arquivo) { const r = await fetch(`${SB}/storage/v1/object/documentos/${d.arquivo}`, {method:"DELETE", headers:H()}); if (!r.ok) throw r; }
+      if (d.arquivo) await apagarFicheiros("documentos", [d.arquivo]);
       await rest("documentos?id=eq." + d.id, "DELETE");
     }
     await painel();
@@ -438,7 +451,7 @@ $("envio").onsubmit = async e => {
         row.arquivo = `${v.grupo}/${Date.now()}-${i}-${a.name.normalize("NFD").replace(/[^\w.\-]+/g, "_")}`; }
       if (demo) { Object.assign(row, {id:String(Date.now() + i), criado_em:new Date().toISOString(), _f:a}); dDoc.unshift(row); }
       else {
-        if (a) { const r = await fetch(`${SB}/storage/v1/object/documentos/${row.arquivo}`, {method:"POST", headers:{apikey:KEY, Authorization:"Bearer " + KEY, "Content-Type":row.tipo}, body:a}); if (!r.ok) throw r; }
+        if (a) { const r = await fetch(`${SB}/storage/v1/object/documentos/${row.arquivo}`, {method:"POST", headers:{apikey:KEY, Authorization:"Bearer " + KEY, "Content-Type":row.tipo}, body:a}); if (!r.ok) throw await erroArmaz(r); }
         await rest("documentos", "POST", row, {Prefer:"return=minimal"});
       }
     }
