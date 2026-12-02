@@ -1,0 +1,53 @@
+# Faz uma leitura real à base de dados do site todos os dias, para o Supabase
+# (plano gratuito) não pausar o projeto por falta de atividade.
+#
+# - Usa a URL e a chave PÚBLICA que já estão em config.js (a mesma que o site usa no navegador).
+# - Só lê (GET) a primeira linha de cada tabela. Não grava nada.
+# - Se o Supabase não responder (por exemplo, projeto já pausado), a tarefa falha e o GitHub
+#   envia e-mail aos administradores do repositório. Nesse caso: supabase.com/dashboard > Resume project.
+# - Para correr já, sem esperar: separador "Actions" > "Manter o Supabase ativo" > "Run workflow".
+# - Aviso do GitHub: em repositórios públicos, tarefas agendadas são desligadas sozinhas se o
+#   repositório ficar 60 dias sem nenhuma alteração. Se isso acontecer, volte a ligá-la no separador "Actions".
+name: Manter o Supabase ativo
+
+on:
+  schedule:
+    - cron: "17 6 * * *"   # todos os dias às 06:17 UTC (08:17 em Maputo)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ler-base-de-dados:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Obter config.js
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: config.js
+          sparse-checkout-cone-mode: false
+
+      - name: Ler as tabelas do site
+        run: |
+          set -uo pipefail
+          URL=$(grep -o 'supabaseUrl:"[^"]*"' config.js | cut -d'"' -f2 || true)
+          KEY=$(grep -o 'supabaseKey:"[^"]*"' config.js | cut -d'"' -f2 || true)
+          if [ -z "$URL" ] || [ -z "$KEY" ]; then
+            echo "::error::Não encontrei supabaseUrl e supabaseKey em config.js"
+            exit 1
+          fi
+          falhou=0
+          for tabela in eventos reunioes noticias avisos; do
+            codigo=$(curl -s -o /dev/null -w '%{http_code}' --max-time 30 --retry 3 --retry-delay 10 \
+              -H "apikey: $KEY" -H "Authorization: Bearer $KEY" \
+              "$URL/rest/v1/$tabela?select=id&limit=1" || true)
+            echo "$tabela -> HTTP $codigo"
+            [ "$codigo" = "200" ] || falhou=1
+          done
+          if [ "$falhou" = 1 ]; then
+            echo "::error::O Supabase não respondeu como esperado. Se o projeto estiver pausado, reative-o em supabase.com/dashboard (Resume project)."
+            exit 1
+          fi
+          echo "Supabase ativo e a responder."
